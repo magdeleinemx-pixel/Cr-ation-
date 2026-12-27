@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Karé Péyi – le puzzle des blocs</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:#0d3b3a;color:#fff6e3;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer;border:0;color:inherit;touch-action:none}
+#app{height:100%;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:6px;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:6px}
+h1{flex:1;font-size:19px;color:#ffc94d;white-space:nowrap}
+header button{background:#175452;border-radius:10px;padding:0 12px;min-height:40px;font-size:14px;font-weight:700}
+#infos{display:grid;grid-template-columns:1fr 1.4fr 1fr 1.1fr;gap:6px}
+.case{background:#175452;border-radius:10px;padding:4px;text-align:center;min-width:0}
+.case small{display:block;font-size:11px;opacity:.85}
+.case b{font-size:20px}
+#suivante{display:block;margin:0 auto;width:60px;height:30px}
+#zone{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#plateau{background:#06201f;border:3px solid #ffc94d;border-radius:8px;touch-action:none}
+#commandes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#commandes button{background:#ffc94d;color:#12302f;border-radius:14px;height:clamp(46px,8.5vh,66px);font-size:26px;font-weight:800;line-height:1}
+#commandes button span{display:block;font-size:11px;font-weight:700}
+#commandes button.actif{background:#fff;transform:scale(.96)}
+#commandes [data-a=rot]{background:#ff7a59}
+#commandes [data-a=chute]{background:#8fd694}
+#aideClavier{display:none;font-size:12px;text-align:center;opacity:.8}
+@media (hover:hover) and (pointer:fine){#aideClavier{display:block}}
+@media (orientation:landscape) and (max-height:560px){
+ #app{max-width:none;display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto 1fr}
+ header{grid-column:1;grid-row:1}
+ #infos{grid-column:1;grid-row:2;grid-template-columns:1fr 1fr;align-self:start}
+ #zone{grid-column:2;grid-row:1/4;width:44vh}
+ #commandes{grid-column:3;grid-row:1/4;align-self:end}
+ #aideClavier{display:none}
+}
+#voile{position:fixed;inset:0;background:rgba(4,22,22,.88);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#voile.ouvert{display:flex}
+#carte{background:#fff6e3;color:#12302f;border-radius:20px;padding:20px 18px;width:100%;max-width:360px;max-height:100%;overflow:auto;text-align:center;animation:entre .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes entre{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+#carte .icone{font-size:54px;animation:saute 1s ease-in-out infinite alternate}
+@keyframes saute{to{transform:translateY(-8px) rotate(6deg)}}
+#carte h2{font-size:25px;margin:4px 0 8px;color:#0d5c58}
+#carte p{margin:6px 0;line-height:1.4}
+#carte .voeux{font-size:21px;font-weight:800;color:#b91c1c}
+.madras{height:12px;margin:6px 0;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 14px,rgba(255,201,77,.85) 14px 20px,transparent 20px 26px,rgba(13,92,88,.8) 26px 30px),#c2261d}
+#carte .gros{font-size:34px;font-weight:800;color:#c2410c}
+#carte button{display:block;width:100%;margin-top:10px;min-height:54px;border-radius:14px;background:#0d5c58;color:#fff;font-size:19px;font-weight:800;touch-action:manipulation}
+#carte button.second{background:#d9e8df;color:#12302f;font-size:15px;min-height:44px}
+#confettis{position:fixed;inset:0;pointer-events:none;z-index:6;width:100%;height:100%}
+#secours{position:fixed;inset:0;z-index:9;background:#fff6e3;color:#12302f;padding:24px;overflow:auto;line-height:1.5}
+#secours h2{margin-bottom:12px}
+#secours li{margin:8px 0 8px 20px}
+</style>
+</head>
+<body>
+<!-- Ce message disparaît dès que le jeu démarre. Il reste visible si l'aperçu bloque le jeu. -->
+<div id="secours">
+ <h2>🧩 Karé Péyi</h2>
+ <p><b>Si vous lisez ce message, le jeu n'a pas démarré :</b> cet aperçu ne permet pas de jouer.</p>
+ <ol>
+  <li><b>Android :</b> enregistrez le fichier, puis ouvrez-le avec <b>Chrome</b>.</li>
+  <li><b>iPhone :</b> l'aperçu de WhatsApp et l'app Fichiers ne lancent pas les jeux. Utilisez un ordinateur, un téléphone Android ou une app qui ouvre les fichiers HTML.</li>
+  <li><b>Ordinateur :</b> double-cliquez sur le fichier.</li>
+ </ol>
+</div>
+
+<div id="app">
+ <header>
+  <h1>🧩 Karé Péyi</h1>
+  <button id="bPause" type="button">⏸ Pause</button>
+  <button id="bSon" type="button">🔊 Son</button>
+ </header>
+ <div id="infos">
+  <div class="case"><small>Niveau</small><b id="vNiveau">1</b></div>
+  <div class="case"><small>Score</small><b id="vScore">0</b></div>
+  <div class="case"><small>Lignes restantes</small><b id="vLignes">3</b></div>
+  <div class="case"><small>Suivante</small><canvas id="suivante" width="120" height="60"></canvas></div>
+ </div>
+ <div id="zone"><canvas id="plateau"></canvas></div>
+ <div id="commandes">
+  <button type="button" data-a="gauche">◀<span>Gauche</span></button>
+  <button type="button" data-a="rot">⟳<span>Tourner</span></button>
+  <button type="button" data-a="droite">▶<span>Droite</span></button>
+  <button type="button" data-a="bas">▼<span>Descendre</span></button>
+  <button type="button" data-a="chute" style="grid-column:span 2">⤓<span>Poser d'un coup</span></button>
+ </div>
+ <div id="aideClavier">Clavier : ← → déplacer · ↑ tourner · ↓ descendre · Espace poser · P pause · S son</div>
+</div>
+<div id="voile"><div id="carte"></div></div>
+<canvas id="confettis"></canvas>
+
+<script>
+"use strict";
+var COLS = 9, ROWS = 16, CLE = "karePeyi_v1";
+var $ = function(id){ return document.getElementById(id); };
+$("secours").style.display = "none";
+
+/* vitesse = millisecondes par case (plus petit = plus rapide) */
+var NIVEAUX = [
+ {lignes:3, vitesse:950},{lignes:4, vitesse:850},{lignes:5, vitesse:760},{lignes:6, vitesse:670},
+ {lignes:7, vitesse:590},{lignes:8, vitesse:520},{lignes:9, vitesse:460},{lignes:10,vitesse:410},
+ {lignes:11,vitesse:370},{lignes:12,vitesse:330}
+];
+/* forme, couleur, motif, niveau d'apparition, fréquence */
+var PIECES = [
+ {f:["1"],                 c:"#f4f1de", m:"🥟", n:1, q:1},
+ {f:["11"],                c:"#ff9f68", m:"boudin", n:1, q:2},
+ {f:["111"],               c:"#7bdff2", m:"🐷", n:1, q:2},
+ {f:["10","11"],           c:"#c3f73a", m:"🌿", n:1, q:3},
+ {f:["11","11"],           c:"#ffc94d", m:"🥤", n:1, q:2},
+ {f:["1111"],              c:"#ff5d8f", m:"🎄", n:2, q:2},
+ {f:["111","010"],         c:"#b892ff", m:"🎁", n:2, q:2},
+ {f:["100","111"],         c:"#ff7a59", m:"🥁", n:3, q:2},
+ {f:["001","111"],         c:"#5fa8ff", m:"🍊", n:3, q:2},
+ {f:["011","110"],         c:"#4ee0a0", m:"🍠", n:4, q:1},
+ {f:["110","011"],         c:"#e76fdb", m:"🎶", n:4, q:1},
+ {f:["101","111"],         c:"#f2e863", m:"⭐", n:6, q:1},
+ {f:["010","111","010"],   c:"#ff4d4d", m:"🌺", n:8, q:1}
+];
+var BRAVOS = ["Bel travay !","Ou ka asiré, kontinié !","Sé sa menm !","Ou byen konsantré !","Ou rivé an mitan, bravo !",
+ "Ou fò menm !","Kenbé rèd !","Ou adan sé méyè-a !","Yon nivo ankò, ou sa fè'y !"];
+var COURAGE = ["Pa ladjé, éséyé ankò !","Pa ni pwoblèm ! Gadé pies ki ka vini an.",
+ "Ou ka vansé. Kenbé sa plat.","Kenbé rèd, pa moli !"];
+
+var DECOR = '<svg viewBox="0 0 320 170" width="100%" role="img" aria-label="Décor de Noël antillais" style="display:block;border-radius:12px"><rect width="320" height="170" fill="#10245c"/><circle cx="20" cy="22" r="1.8" fill="#fff"/><circle cx="58" cy="40" r="1.8" fill="#fff"/><circle cx="96" cy="16" r="1.8" fill="#fff"/><circle cx="150" cy="30" r="1.8" fill="#fff"/><circle cx="196" cy="14" r="1.8" fill="#fff"/><circle cx="300" cy="54" r="1.8" fill="#fff"/><circle cx="130" cy="56" r="1.8" fill="#fff"/><circle cx="40" cy="66" r="1.8" fill="#fff"/><circle cx="276" cy="30" r="15" fill="#ffe9a3"/><path d="M0 128 Q60 78 128 122 T248 108 T320 118 V170 H0Z" fill="#1f6b52"/><path d="M0 144 Q90 122 180 146 T320 140 V170 H0Z" fill="#14503d"/><rect x="42" y="100" width="92" height="50" fill="#ffc94d"/><path d="M32 102 L88 66 L144 102Z" fill="#c2261d"/><rect x="77" y="116" width="22" height="34" fill="#0d5c58"/><rect x="50" y="112" width="20" height="18" fill="#fff6c2"/><rect x="106" y="112" width="20" height="18" fill="#fff6c2"/><path d="M50 121h20M60 112v18M106 121h20M116 112v18" stroke="#0d5c58" stroke-width="2"/><path d="M236 154 Q226 110 244 70" fill="none" stroke="#9a6236" stroke-width="9" stroke-linecap="round"/><g fill="none" stroke="#35b36b" stroke-width="8" stroke-linecap="round"><path d="M244 68 Q216 48 190 70"/><path d="M244 68 Q228 36 204 36"/><path d="M244 68 Q252 32 280 36"/><path d="M244 68 Q276 52 296 78"/></g><circle cx="239" cy="74" r="6" fill="#7a4a22"/><circle cx="251" cy="75" r="6" fill="#7a4a22"/><path d="M231 92 Q246 106 232 120 M235 122 Q246 132 233 142" fill="none" stroke="#ffe9a3" stroke-width="1.5"/><circle cx="196" cy="64" r="4" fill="#ff4d4d"><animate attributeName="opacity" values="1;.3;1" dur="1.0s" repeatCount="indefinite"/></circle><circle cx="209" cy="39" r="4" fill="#ffe34d"><animate attributeName="opacity" values="1;.3;1" dur="1.4s" repeatCount="indefinite"/></circle><circle cx="238" cy="54" r="4" fill="#7bdff2"><animate attributeName="opacity" values="1;.3;1" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="266" cy="36" r="4" fill="#ff5d8f"><animate attributeName="opacity" values="1;.3;1" dur="1.0s" repeatCount="indefinite"/></circle><circle cx="284" cy="66" r="4" fill="#ff4d4d"><animate attributeName="opacity" values="1;.3;1" dur="1.4s" repeatCount="indefinite"/></circle><circle cx="239" cy="100" r="4" fill="#ffe34d"><animate attributeName="opacity" values="1;.3;1" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="236" cy="116" r="4" fill="#7bdff2"><animate attributeName="opacity" values="1;.3;1" dur="1.0s" repeatCount="indefinite"/></circle><circle cx="240" cy="132" r="4" fill="#ff5d8f"><animate attributeName="opacity" values="1;.3;1" dur="1.4s" repeatCount="indefinite"/></circle><circle cx="40" cy="100" r="3.5" fill="#ffe34d"/><circle cx="56" cy="90" r="3.5" fill="#7bdff2"/><circle cx="72" cy="80" r="3.5" fill="#8fd694"/><circle cx="88" cy="70" r="3.5" fill="#ffe34d"/><circle cx="104" cy="80" r="3.5" fill="#7bdff2"/><circle cx="120" cy="90" r="3.5" fill="#8fd694"/><circle cx="136" cy="100" r="3.5" fill="#ffe34d"/><g><rect x="162" y="128" width="30" height="30" rx="7" fill="#a5622f"/><ellipse cx="177" cy="129" rx="15" ry="5" fill="#f4e3c1"/><path d="M163 134l9 20 6-20 7 20 6-20" fill="none" stroke="#f4e3c1" stroke-width="1.5"/></g><text x="160" y="34" text-anchor="middle" font-size="20" font-weight="800" fill="#ffe34d">Jwayé Nwèl !</text></svg>';
+var sauvegarde = {niveau:1, score:0, record:0, son:true};
+try{
+ var lu = JSON.parse(localStorage.getItem(CLE));
+ if(lu && lu.niveau>=1 && lu.niveau<=10) sauvegarde = {niveau:Math.floor(lu.niveau), score:+lu.score||0, record:+lu.record||0, son:lu.son!==false};
+}catch(e){}
+function sauver(){ try{ localStorage.setItem(CLE, JSON.stringify(sauvegarde)); }catch(e){} }
+
+var grille, piece, suivante, sac = [], niveau = 1, score = 0, scoreDepart = 0, restantes = 3;
+var etat = "menu"; /* menu, jeu, pause, efface, fin */
+var numero = 1, cumul = 0, pose = 0, reports = 0, dernier = 0, aEffacer = [], tEfface = 0;
+
+/* ---------- son ---------- */
+var audio = null;
+function bip(freqs, duree){
+ if(!sauvegarde.son) return;
+ try{
+  if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if(audio.state === "suspended") audio.resume();
+  freqs.forEach(function(f,i){
+   var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i*duree;
+   o.type = "triangle"; o.frequency.value = f;
+   g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t+duree);
+   o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t+duree);
+  });
+ }catch(e){}
+}
+
+/* ---------- logique ---------- */
+function matrice(f){ return f.map(function(l){ return l.split("").map(Number); }); }
+function tirer(){
+ if(!sac.length){
+  PIECES.forEach(function(p){ if(p.n<=niveau) for(var i=0;i<p.q;i++) sac.push(p); });
+  for(var i=sac.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=sac[i]; sac[i]=sac[j]; sac[j]=t; }
+ }
+ var d = sac.pop();
+ return {m:matrice(d.f), c:d.c, motif:d.m, x:0, y:0};
+}
+function libre(m,x,y){
+ for(var r=0;r<m.length;r++) for(var c=0;c<m[r].length;c++){
+  if(!m[r][c]) continue;
+  var gx=x+c, gy=y+r;
+  if(gx<0||gx>=COLS||gy<0||gy>=ROWS||grille[gy][gx]) return false;
+ }
+ return true;
+}
+function nouvellePiece(){
+ piece = suivante; suivante = tirer();
+ piece.x = Math.floor((COLS-piece.m[0].length)/2); piece.y = 0;
+ cumul = 0; pose = 0; reports = 0;
+ dessinerSuivante();
+ if(!libre(piece.m,piece.x,piece.y)) echec();
+}
+function demarrerNiveau(){
+ grille = []; for(var r=0;r<ROWS;r++) grille.push(new Array(COLS).fill(null));
+ cri = null; sac = []; restantes = NIVEAUX[niveau-1].lignes; scoreDepart = score;
+ sauvegarde.niveau = niveau; sauvegarde.score = score; sauver();
+ fermer(); arreterConfettis(); relacher();
+ etat = "jeu"; suivante = tirer(); nouvellePiece(); majInfos();
+}
+/* laisse un peu de temps pour ajuster une pièce qui touche le tas */
+function repousserPose(){ if(pose>0 && reports<10){ pose = 0; reports++; } }
+function deplacer(dx){
+ if(etat!=="jeu" || !libre(piece.m,piece.x+dx,piece.y)) return;
+ piece.x += dx; repousserPose(); bip([320],.04);
+}
+function tourner(){
+ if(etat!=="jeu") return;
+ var m = piece.m[0].map(function(_,c){ return piece.m.map(function(l){ return l[c]; }).reverse(); });
+ var essais = [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1]];
+ for(var i=0;i<essais.length;i++){
+  var x=piece.x+essais[i][0], y=piece.y+essais[i][1];
+  if(libre(m,x,y)){ piece.m=m; piece.x=x; piece.y=y; repousserPose(); bip([520],.05); return; }
+ }
+}
+function descendre(){
+ if(etat!=="jeu" || !libre(piece.m,piece.x,piece.y+1)) return;
+ piece.y++; score++; cumul = 0; majInfos();
+}
+function chute(){
+ if(etat!=="jeu") return;
+ while(libre(piece.m,piece.x,piece.y+1)){ piece.y++; score += 2; }
+ verrouiller();
+}
+function verrouiller(){
+ piece.m.forEach(function(l,r){ l.forEach(function(v,c){ if(v) grille[piece.y+r][piece.x+c] = {c:piece.c, motif:piece.motif, id:numero, lum:0}; }); });
+ var identiques = chercherIdentiques(); numero++;
+ aEffacer = [];
+ for(var r=0;r<ROWS;r++) if(grille[r].every(Boolean)) aEffacer.push(r);
+ if(aEffacer.length){
+  var n = aEffacer.length;
+  score += [0,100,300,600,1000,1500][n] * niveau;
+  restantes = Math.max(0, restantes-n);
+  etat = "efface"; tEfface = 0; relacher();
+  bip([523,659,784,1047,1319].slice(0,n+1),.08);
+  annoncer(n>1 ? n+" lignes !" : "", n>1);
+ } else if(identiques){ bip([784,988,1319],.09); annoncer(identiques+" pièces pareilles !", identiques>3); nouvellePiece(); }
+ else { bip([180],.07); nouvellePiece(); }
+ majInfos();
+}
+/* 3 pièces identiques (ou plus) qui se touchent : elles s'illuminent et rapportent un bonus */
+function chercherIdentiques(){
+ var motif = piece.motif, vu = {}, pile = [], groupe = [], ids = {};
+ grille.forEach(function(l,r){ l.forEach(function(v,c){ if(v && v.id===numero) pile.push([c,r]); }); });
+ while(pile.length){
+  var p = pile.pop(), x = p[0], y = p[1], cle = x+","+y;
+  if(vu[cle] || x<0 || x>=COLS || y<0 || y>=ROWS || !grille[y][x] || grille[y][x].motif!==motif) continue;
+  vu[cle] = 1; groupe.push(grille[y][x]); ids[grille[y][x].id] = 1;
+  pile.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+ }
+ var n = Object.keys(ids).length;
+ if(n<3) return 0;
+ score += 50*n*niveau;
+ groupe.forEach(function(v){ v.lum = 1400; });
+ return n;
+}
+/* petit mot créole qui jaillit sur le plateau */
+var MOTS = ["Bidim !","Aïchéché !","Ah wé !","Foutou fò !"], cri = null, dernierMot = -1;
+function annoncer(detail, fort){
+ var i; do{ i = Math.floor(Math.random()*MOTS.length); }while(i===dernierMot);
+ dernierMot = i; cri = {mot:MOTS[i], detail:detail, fort:fort, age:0};
+}
+function finirEffacement(){
+ aEffacer.forEach(function(r){ grille.splice(r,1); grille.unshift(new Array(COLS).fill(null)); });
+ aEffacer = []; etat = "jeu";
+ if(restantes<=0) victoire(); else nouvellePiece();
+}
+function victoire(){
+ etat = "fin"; relacher();
+ var prime = 200*niveau; score += prime;
+ sauvegarde.record = Math.max(sauvegarde.record, score);
+ majInfos(); bip([523,659,784,1047],.14);
+ if(niveau===10){
+  sauvegarde.niveau = 1; sauvegarde.score = 0; sauver();
+  ouvrir('<div class="icone">🏆</div><h2>Jé-a fini !</h2><p class="voeux">🎆 Bon lanné 2027 ! 🎆</p><p>Ou pasé tout sé <b>10 nivo</b>-a !</p><p>Tout pwen ou</p><p class="gros">'+score+'</p><p>Montré kamarad ou sa 🎉</p>',
+   [["🔁 Jwé ankò", function(){ niveau=1; score=0; demarrerNiveau(); }]]);
+  lancerConfettis(true);
+ } else {
+  sauvegarde.niveau = niveau+1; sauvegarde.score = score; sauver();
+  ouvrir('<div class="icone">🎉</div><h2>Ou genyen nivo '+niveau+' !</h2><p class="voeux">🎆 Bon lanné 2027 ! 🎆</p><p>'+BRAVOS[niveau-1]+'</p><p>Pwen ou (bonis : '+prime+')</p><p class="gros">'+score+'</p>',
+   [["Nivo swivan ▶", function(){ niveau++; demarrerNiveau(); }]]);
+  lancerConfettis(false);
+ }
+}
+function echec(){
+ etat = "fin"; relacher();
+ sauvegarde.record = Math.max(sauvegarde.record, score); sauver();
+ bip([392,330,262],.16);
+ ouvrir('<div class="icone">💪</div><h2>Presque !</h2><p>'+COURAGE[Math.floor(Math.random()*COURAGE.length)]+'</p><p>Il te restait <b>'+restantes+'</b> ligne(s) au niveau '+niveau+'.</p><p>Score atteint : <b>'+score+'</b></p>',
+  [["🔁 Réessayer le niveau "+niveau, function(){ score=scoreDepart; demarrerNiveau(); }]]);
+}
+function basculerPause(){
+ if(etat==="jeu" || etat==="efface"){
+  var avant = etat; etat = "pause"; relacher();
+  ouvrir('<div class="icone">⏸</div><h2>Pause</h2><p>Niveau '+niveau+' · Score '+score+'</p>',
+   [["▶ Reprendre", function(){ fermer(); etat = avant; }],
+    ["Recommencer ce niveau", function(){ score=scoreDepart; demarrerNiveau(); }, "second"]]);
+ } else if(etat==="pause"){ $("carte").querySelector("button").click(); }
+}
+function basculerSon(){ sauvegarde.son = !sauvegarde.son; sauver(); majSon(); bip([660],.08); }
+function majSon(){ $("bSon").textContent = sauvegarde.son ? "🔊 Son" : "🔇 Coupé"; $("bSon").setAttribute("aria-pressed", sauvegarde.son); }
+
+/* ---------- écrans ---------- */
+function ouvrir(html, boutons){
+ var carte = $("carte"); carte.innerHTML = html;
+ boutons.forEach(function(b){
+  var el = document.createElement("button"); el.type="button"; el.textContent=b[0]; if(b[2]) el.className=b[2];
+  var pret = Date.now()+350; /* évite un appui involontaire juste à l'ouverture */
+  el.addEventListener("click", function(){ if(Date.now()>=pret || etat!=="fin") b[1](); });
+  carte.appendChild(el);
+ });
+ carte.style.animation="none"; void carte.offsetWidth; carte.style.animation="";
+ $("voile").classList.add("ouvert");
+}
+function fermer(){ $("voile").classList.remove("ouvert"); if(document.activeElement) document.activeElement.blur(); }
+function majInfos(){ $("vNiveau").textContent = niveau+"/10"; $("vScore").textContent = score; $("vLignes").textContent = restantes; }
+function menu(){
+ var boutons = [];
+ if(sauvegarde.niveau>1){
+  boutons.push(["▶ Continuer au niveau "+sauvegarde.niveau, function(){ niveau=sauvegarde.niveau; score=sauvegarde.score; demarrerNiveau(); }]);
+  boutons.push(["Recommencer au niveau 1", function(){ niveau=1; score=0; demarrerNiveau(); }, "second"]);
+ } else boutons.push(["▶ Jouer", function(){ niveau=1; score=0; demarrerNiveau(); }]);
+ ouvrir(DECOR+'<div class="madras"></div><h2>Karé Péyi</h2><p>Range les blocs qui tombent. Une ligne complète disparaît et rapporte des points. Plusieurs lignes d\'un coup = gros bonus !</p><p>✨ 3 pièces pareilles qui se touchent s\'illuminent et rapportent un bonus.</p><p>🥟 🐷 🌿 🥤 🎄 🎁 🥁 🍊 🍠 🌺</p><p><b>10 niveaux</b> à réussir. Ne laisse pas le tas atteindre le haut.</p>'+(sauvegarde.record?'<p>Ton record : <b>'+sauvegarde.record+'</b></p>':''), boutons);
+}
+
+/* ---------- dessin ---------- */
+var plateau = $("plateau"), ctx = plateau.getContext("2d"), T = 20;
+function ajuster(){
+ var z = $("zone");
+ T = Math.max(8, Math.floor(Math.min((z.clientWidth-6)/COLS, (z.clientHeight-6)/ROWS)));
+ var d = window.devicePixelRatio || 1;
+ plateau.style.width = (COLS*T+6)+"px"; plateau.style.height = (ROWS*T+6)+"px";
+ plateau.width = COLS*T*d; plateau.height = ROWS*T*d;
+ ctx.setTransform(d,0,0,d,0,0);
+ var k = $("confettis"); k.width = innerWidth; k.height = innerHeight;
+}
+/* un karé : coin arrondi, reflet et symbole antillais propre à chaque pièce */
+function kare(g,x,y,t,couleur,motif){
+ var r = t*.28, a = x+1, b = y+1, s = t-2;
+ g.fillStyle = couleur; g.beginPath();
+ g.moveTo(a+r,b); g.arcTo(a+s,b,a+s,b+s,r); g.arcTo(a+s,b+s,a,b+s,r); g.arcTo(a,b+s,a,b,r); g.arcTo(a,b,a+s,b,r); g.fill();
+ g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(a+r, b+2, s-2*r, Math.max(1,t*.1));
+ if(motif==="boudin"){
+  g.lineCap = "round"; g.strokeStyle = "#8e1116"; g.lineWidth = t*.26;
+  g.beginPath(); g.arc(x+t/2, y+t*.3, t*.28, .5, Math.PI-.5); g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = Math.max(1,t*.05);
+  g.beginPath(); g.arc(x+t/2, y+t*.3, t*.33, 1.1, 1.9); g.stroke();
+  return;
+ }
+ g.fillStyle = "#000"; g.textAlign = "center"; g.textBaseline = "middle";
+ g.font = Math.round(t*.66)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+ g.fillText(motif, x+t/2, y+t*.55);
+}
+function halos(){
+ grille.forEach(function(l,r){ l.forEach(function(v,c){
+  if(!v || !(v.lum>0)) return;
+  ctx.save(); ctx.shadowColor = "#fff27a"; ctx.shadowBlur = 14; ctx.strokeStyle = "#fff27a"; ctx.lineWidth = 3;
+  ctx.globalAlpha = .55 + .45*Math.abs(Math.sin(v.lum/110));
+  ctx.strokeRect(c*T+1.5, r*T+1.5, T-3, T-3); ctx.restore();
+ }); });
+}
+function ecrireCri(){
+ if(!cri) return;
+ var grossir = Math.min(1, cri.age/160), t = Math.round(T*(cri.fort?1.75:1.45)*(.5+.5*grossir)), x = COLS*T/2, y = ROWS*T*.3 - cri.age*.02;
+ ctx.save(); ctx.globalAlpha = Math.min(1, (1400-cri.age)/300);
+ ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = "#7a1010"; ctx.fillStyle = "#ffe34d";
+ ctx.font = "900 "+t+"px system-ui,sans-serif"; ctx.lineWidth = t*.22; ctx.strokeText(cri.mot,x,y); ctx.fillText(cri.mot,x,y);
+ if(cri.detail){ ctx.fillStyle = "#fff"; ctx.font = "800 "+Math.round(T*.7)+"px system-ui,sans-serif"; ctx.lineWidth = 4; ctx.strokeText(cri.detail,x,y+t*.85); ctx.fillText(cri.detail,x,y+t*.85); }
+ ctx.restore();
+}
+function dessiner(){
+ ctx.clearRect(0,0,COLS*T,ROWS*T);
+ ctx.fillStyle = "rgba(255,255,255,.07)";
+ for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++) ctx.fillRect(c*T+T/2-1, r*T+T/2-1, 2, 2);
+ if(!grille) return;
+ grille.forEach(function(l,r){ l.forEach(function(v,c){ if(v) kare(ctx,c*T,r*T,T,v.c,v.motif); }); });
+ if(aEffacer.length){
+  ctx.fillStyle = "rgba(255,255,255,"+(Math.floor(tEfface/60)%2?.4:.9)+")";
+  aEffacer.forEach(function(r){ ctx.fillRect(0,r*T,COLS*T,T); });
+  ecrireCri(); return;
+ }
+ halos();
+ if(!piece || etat==="fin") return;
+ var fy = piece.y; while(libre(piece.m,piece.x,fy+1)) fy++;
+ piece.m.forEach(function(l,r){ l.forEach(function(v,c){
+  if(!v) return;
+  ctx.strokeStyle = piece.c; ctx.lineWidth = 1.5; ctx.strokeRect((piece.x+c)*T+3,(fy+r)*T+3,T-6,T-6);
+  kare(ctx,(piece.x+c)*T,(piece.y+r)*T,T,piece.c,piece.motif);
+ }); });
+ ecrireCri();
+}
+function dessinerSuivante(){
+ var cv = $("suivante"), g = cv.getContext("2d"), m = suivante.m;
+ g.clearRect(0,0,120,60);
+ var t = Math.min(28, Math.floor(60/m.length), Math.floor(120/m[0].length));
+ var ox = (120-t*m[0].length)/2, oy = (60-t*m.length)/2;
+ m.forEach(function(l,r){ l.forEach(function(v,c){ if(v) kare(g,ox+c*t,oy+r*t,t,suivante.c,suivante.motif); }); });
+}
+
+/* ---------- confettis ---------- */
+var confettis = [], animC = 0;
+function lancerConfettis(grand){
+ arreterConfettis();
+ var k = $("confettis"), g = k.getContext("2d"), fin = Date.now() + (grand?9000:2500), n = grand?220:90;
+ for(var i=0;i<n;i++) confettis.push({x:Math.random()*k.width, y:-Math.random()*k.height*.8, v:2+Math.random()*3.5, d:Math.random()*2-1, t:6+Math.random()*9, p:PIECES[i%PIECES.length]});
+ (function image(){
+  g.clearRect(0,0,k.width,k.height);
+  var reste = false;
+  confettis.forEach(function(p){
+   p.y += p.v; p.x += p.d + Math.sin(p.y/30);
+   if(p.y>k.height && Date.now()<fin){ p.y = -20; p.x = Math.random()*k.width; }
+   if(p.y<=k.height){ reste = true; kare(g,p.x,p.y,p.t,p.p.c,p.p.m); }
+  });
+  if(reste) animC = requestAnimationFrame(image);
+ })();
+}
+function arreterConfettis(){ cancelAnimationFrame(animC); confettis = []; var k=$("confettis"); k.getContext("2d").clearRect(0,0,k.width,k.height); }
+
+/* ---------- commandes ---------- */
+var ACTIONS = {gauche:function(){deplacer(-1);}, droite:function(){deplacer(1);}, rot:tourner, bas:descendre, chute:chute};
+var minuteries = [];
+function relacher(){
+ minuteries.forEach(function(m){ clearTimeout(m); clearInterval(m); }); minuteries = [];
+ document.querySelectorAll("#commandes button").forEach(function(b){ b.classList.remove("actif"); });
+}
+document.querySelectorAll("#commandes button").forEach(function(b){
+ var a = b.getAttribute("data-a");
+ function appui(e){
+  e.preventDefault(); relacher(); b.classList.add("actif"); ACTIONS[a]();
+  if(etat==="jeu" && (a==="gauche"||a==="droite"||a==="bas")) /* appui long = répétition */
+   minuteries.push(setTimeout(function(){ minuteries.push(setInterval(ACTIONS[a], a==="bas"?60:110)); }, 220));
+ }
+ if(window.PointerEvent){
+  b.addEventListener("pointerdown", appui);
+  ["pointerup","pointercancel","pointerleave"].forEach(function(n){ b.addEventListener(n, relacher); });
+ } else {
+  b.addEventListener("touchstart", appui, {passive:false});
+  b.addEventListener("touchend", relacher);
+  b.addEventListener("mousedown", appui); b.addEventListener("mouseup", relacher);
+ }
+ b.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+});
+$("bPause").addEventListener("click", function(){ this.blur(); basculerPause(); });
+$("bSon").addEventListener("click", function(){ this.blur(); basculerSon(); });
+document.addEventListener("keydown", function(e){
+ var k = e.key;
+ if(k==="p"||k==="P"||k==="Escape"){ if(!e.repeat) basculerPause(); return; }
+ if(k==="s"||k==="S"){ if(!e.repeat) basculerSon(); return; }
+ if(etat!=="jeu" && etat!=="efface") return;
+ var a = {ArrowLeft:"gauche", ArrowRight:"droite", ArrowUp:"rot", ArrowDown:"bas", " ":"chute"}[k];
+ if(!a) return;
+ e.preventDefault();
+ if(e.repeat && (a==="rot"||a==="chute")) return;
+ ACTIONS[a]();
+});
+document.addEventListener("visibilitychange", function(){ if(document.hidden && (etat==="jeu"||etat==="efface")) basculerPause(); });
+window.addEventListener("blur", relacher);
+window.addEventListener("resize", ajuster);
+
+/* ---------- boucle ---------- */
+function boucle(t){
+ var dt = Math.max(0, Math.min(100, t-dernier)); dernier = t;
+ if(etat!=="pause" && grille){
+  if(cri && (cri.age += dt)>=1400) cri = null;
+  grille.forEach(function(l){ l.forEach(function(v){ if(v && v.lum>0) v.lum -= dt; }); });
+ }
+ if(etat==="efface"){ tEfface += dt; if(tEfface>=(restantes<=0?900:300)) finirEffacement(); }
+ else if(etat==="jeu"){
+  if(libre(piece.m,piece.x,piece.y+1)){
+   pose = 0; cumul += dt;
+   if(cumul>=NIVEAUX[niveau-1].vitesse){ piece.y++; cumul = 0; }
+  } else { pose += dt; if(pose>=500) verrouiller(); }
+ }
+ dessiner();
+ requestAnimationFrame(boucle);
+}
+ajuster(); majSon(); majInfos(); menu();
+requestAnimationFrame(boucle);
+</script>
+</body>
+</html>
